@@ -14,6 +14,7 @@ export type Item = {
   notes: string;
   reference_url: string | null;
   due_date: string | null;
+  thumbnail_path: string | null;
   status: Status;
   position: number;
   created_at: string;
