@@ -38,8 +38,8 @@ export async function uploadThumbnail(supabase: SupabaseClient, userId: string, 
   return path;
 }
 
-export async function removeThumbnail(supabase: SupabaseClient, path: string | null | undefined) {
-  if (path) await supabase.storage.from(BUCKET).remove([path]);
+export async function removeImages(supabase: SupabaseClient, paths: string[]) {
+  if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
 }
 
 /** 비공개 이미지를 볼 수 있는 임시 주소(1시간)를 한 번에 받아요. */

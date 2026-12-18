@@ -7,6 +7,11 @@ export const STATUSES: { id: Status; label: string; hint: string }[] = [
   { id: "published", label: "업로드", hint: "공개 완료" },
 ];
 
+export type ItemImage = { id: string; path: string; position: number };
+
+/** 카드 하나에 넣을 수 있는 이미지 수 */
+export const MAX_IMAGES = 20;
+
 export type Item = {
   id: string;
   user_id: string;
@@ -14,7 +19,9 @@ export type Item = {
   notes: string;
   reference_url: string | null;
   due_date: string | null;
+  /** 대표 이미지 경로 (images 중 하나) */
   thumbnail_path: string | null;
+  images: ItemImage[];
   status: Status;
   position: number;
   created_at: string;

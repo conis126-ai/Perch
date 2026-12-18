@@ -125,3 +125,23 @@ button:disabled { opacity: 0.6; cursor: default; }
   background: rgba(0,0,0,.45); color: #fff; font-size: 14px;
 }
 .dialog { max-height: calc(100vh - 32px); overflow-y: auto; }
+
+/* 여러 장 이미지 */
+.gallery { display: flex; flex-direction: column; gap: 8px; }
+.gallery-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.tile {
+  position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
+  background: var(--panel); border: 2px solid transparent; display: grid; place-items: center;
+}
+.tile.cover { border-color: var(--accent); }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile.loading { border: 1px dashed var(--line); }
+.add-tile { width: 100%; border: 1px dashed var(--line); background: transparent; color: var(--muted); padding: 0; font-size: 13px; }
+.tile-btn {
+  position: absolute; top: 3px; width: 22px; height: 22px; padding: 0; border-radius: 999px;
+  background: rgba(0,0,0,.55); color: #fff; font-size: 12px; line-height: 22px; text-align: center;
+}
+.tile-btn.star { left: 3px; color: #fde047; }
+.tile-btn.remove { right: 3px; opacity: 0; transition: opacity .15s; }
+.tile:hover .tile-btn.remove, .tile-btn.remove:focus-visible { opacity: 1; }
+@media (hover: none) { .tile-btn.remove { opacity: 1; } }

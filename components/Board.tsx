@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
 import { STATUSES, type Item, type Status } from "@/lib/types";
 import ItemDialog from "./ItemDialog";
-import { removeThumbnail, signThumbnails } from "@/lib/thumbnails";
+import { removeImages, signThumbnails } from "@/lib/thumbnails";
 
 export default function Board({ session }: { session: Session }) {
   const supabase = getSupabase()!;
@@ -27,8 +27,9 @@ export default function Board({ session }: { session: Session }) {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("content_items")
-      .select("*")
-      .order("position", { ascending: true });
+      .select("*, images:content_images(id, path, position)")
+      .order("position", { ascending: true })
+      .order("position", { referencedTable: "content_images", ascending: true });
     if (error) setError("카드를 불러오지 못했어요.");
     else setItems(data as Item[]);
     setLoading(false);
@@ -51,7 +52,7 @@ export default function Board({ session }: { session: Session }) {
       .select()
       .single();
     if (error) return setError("카드를 추가하지 못했어요.");
-    setItems((prev) => [...prev, data as Item]);
+    setItems((prev) => [...prev, { ...(data as Item), images: [] }]);
   }
 
   async function updateItem(id: string, patch: Partial<Item>): Promise<boolean> {
@@ -74,8 +75,9 @@ export default function Board({ session }: { session: Session }) {
     if (error) {
       setItems(before);
       setError("카드를 지우지 못했어요.");
-    } else {
-      await removeThumbnail(supabase, target?.thumbnail_path);
+    } else if (target) {
+      // 카드를 지우면 이미지 목록은 DB에서 함께 지워져요. 저장소의 파일도 지워요.
+      await removeImages(supabase, target.images.map((im) => im.path));
     }
   }
 
@@ -151,6 +153,7 @@ export default function Board({ session }: { session: Session }) {
                     <p className="card-title">{it.title}</p>
                     {it.notes && <p className="card-notes">{it.notes}</p>}
                     <div className="card-meta">
+                      {it.images.length > 1 && <span className="tag">🖼 {it.images.length}장</span>}
                       {it.due_date && <DueBadge date={it.due_date} done={it.status === "published"} />}
                       {it.reference_url && <span className="tag">🔗 참고 링크</span>}
                     </div>
@@ -168,17 +171,14 @@ export default function Board({ session }: { session: Session }) {
         <ItemDialog
           item={editing}
           userId={session.user.id}
-          thumbUrl={editing.thumbnail_path ? thumbs[editing.thumbnail_path] : undefined}
+          knownUrls={thumbs}
+          onImagesChange={(patch, urls) => {
+            setThumbs((prev) => ({ ...prev, ...urls }));
+            setItems((prev) => prev.map((it) => (it.id === editing.id ? { ...it, ...patch } : it)));
+          }}
           onClose={() => setEditing(null)}
-          onSave={(patch, newThumbUrl) => {
-            if (patch.thumbnail_path && newThumbUrl)
-              setThumbs((prev) => ({ ...prev, [patch.thumbnail_path as string]: newThumbUrl }));
-            const oldPath = editing.thumbnail_path;
-            const changed = patch.thumbnail_path !== undefined && patch.thumbnail_path !== oldPath;
-            updateItem(editing.id, patch).then((ok) => {
-              // 저장에 성공했을 때만 예전 이미지를 지워요. 실패하면 새로 올린 이미지를 지워요.
-              if (changed) removeThumbnail(supabase, ok ? oldPath : patch.thumbnail_path);
-            });
+          onSave={(patch) => {
+            updateItem(editing.id, patch);
             setEditing(null);
           }}
           onDelete={() => {
