@@ -1,36 +1,34 @@
-import { checkSupabase } from "@/lib/supabase";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { getSupabase } from "@/lib/supabase";
+import AuthForm from "@/components/AuthForm";
+import Board from "@/components/Board";
 
-const statusText = {
-  ok: { label: "연결됨", tone: "ok" },
-  "missing-env": { label: "환경변수 없음", tone: "warn" },
-  error: { label: "연결 실패", tone: "error" },
-} as const;
+export default function Home() {
+  const supabase = getSupabase();
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
 
-export default async function Home() {
-  const status = await checkSupabase();
-  const s = statusText[status];
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setReady(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, [supabase]);
 
-  return (
-    <main className="wrap">
-      <h1>Perch</h1>
-      <p className="lead">GitHub · Vercel · Supabase 연결이 끝났어요. 여기서부터 만들어 가면 돼요.</p>
-
-      <ul className="checks">
-        <li>
-          <span>GitHub</span>
-          <span className="pill ok">연결됨</span>
-        </li>
-        <li>
-          <span>Vercel</span>
-          <span className="pill ok">배포 중</span>
-        </li>
-        <li>
-          <span>Supabase</span>
-          <span className={`pill ${s.tone}`}>{s.label}</span>
-        </li>
-      </ul>
-    </main>
-  );
+  if (!supabase) {
+    return (
+      <main className="center">
+        <p className="muted">Supabase 환경변수가 설정되지 않았어요.</p>
+      </main>
+    );
+  }
+  if (!ready) return <main className="center"><p className="muted">불러오는 중…</p></main>;
+  if (!session) return <AuthForm />;
+  return <Board session={session} />;
 }
